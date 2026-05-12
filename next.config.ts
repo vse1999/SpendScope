@@ -65,8 +65,10 @@ const hasSentryBuildEnv = Boolean(
     process.env.SENTRY_PROJECT
 );
 
-const configWithSentry = hasSentryBuildEnv
-  ? withSentryConfig(nextConfig, {
+let configWithSentry: NextConfig = nextConfig;
+
+if (hasSentryBuildEnv) {
+  configWithSentry = withSentryConfig(nextConfig, {
       org: process.env.SENTRY_ORG!,
       project: process.env.SENTRY_PROJECT!,
       authToken: process.env.SENTRY_AUTH_TOKEN,
@@ -76,6 +78,6 @@ const configWithSentry = hasSentryBuildEnv
       automaticVercelMonitors: true,
       tunnelRoute: "/monitoring",
     })
-  : nextConfig;
+}
 
 export default configWithSentry;

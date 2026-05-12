@@ -1,15 +1,5 @@
-import type { NextRequest } from "next/server"
-
 import { getAnalyticsData } from "@/app/actions/expenses"
-import { GET } from "@/app/api/analytics/route"
-
-const mockNextResponseJson = jest.fn()
-
-jest.mock("next/server", () => ({
-  NextResponse: {
-    json: (...args: unknown[]) => mockNextResponseJson(...args),
-  },
-}))
+import { api } from "@/api"
 
 jest.mock("@/app/actions/expenses", () => ({
   getAnalyticsData: jest.fn(),
@@ -17,21 +7,9 @@ jest.mock("@/app/actions/expenses", () => ({
 
 const mockGetAnalyticsData = jest.mocked(getAnalyticsData)
 
-function createRequest(url: string): NextRequest {
-  return {
-    nextUrl: new URL(url),
-  } as NextRequest
-}
-
 describe("analytics route", () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockNextResponseJson.mockImplementation(
-      (payload: unknown, init?: Record<string, unknown>) => ({
-        init,
-        payload,
-      })
-    )
   })
 
   it("falls back invalid day params to the default preset", async () => {
@@ -50,14 +28,10 @@ describe("analytics route", () => {
       },
     })
 
-    const response = await GET(createRequest("http://localhost:3000/api/analytics?days=12"))
+    const response = await api.request("/api/analytics?days=12")
 
     expect(mockGetAnalyticsData).toHaveBeenCalledWith(90)
-    expect(response).toEqual(
-      expect.objectContaining({
-        init: undefined,
-      })
-    )
+    expect(response.status).toBe(200)
   })
 
   it("returns forbidden feature responses with a 403 status", async () => {
@@ -66,15 +40,13 @@ describe("analytics route", () => {
       code: "FORBIDDEN_FEATURE",
     })
 
-    const response = await GET(createRequest("http://localhost:3000/api/analytics?days=30"))
+    const response = await api.request("/api/analytics?days=30")
 
     expect(mockGetAnalyticsData).toHaveBeenCalledWith(30)
-    expect(response).toEqual({
-      payload: {
-        error: "Upgrade required",
-        code: "FORBIDDEN_FEATURE",
-      },
-      init: { status: 403 },
+    await expect(response.json()).resolves.toEqual({
+      error: "Upgrade required",
+      code: "FORBIDDEN_FEATURE",
     })
+    expect(response.status).toBe(403)
   })
 })

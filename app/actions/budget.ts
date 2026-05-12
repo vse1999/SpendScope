@@ -1,8 +1,8 @@
 "use server";
 
-import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { getCurrentUserCompanyContext } from "@/lib/actions/context";
 import {
   getBudgetSummary,
   upsertCompanyBudgetSettings,
@@ -15,7 +15,6 @@ import {
 } from "@/lib/budget/types";
 import { invalidateCompanyBudgetReadModels } from "@/lib/cache/company-read-model-cache";
 import { getCompanyBudgetStateForCompany } from "@/lib/dashboard/queries";
-import { prisma } from "@/lib/prisma";
 
 type BudgetActionErrorCode = "UNAUTHORIZED" | "VALIDATION_ERROR";
 
@@ -26,28 +25,6 @@ export type GetBudgetSettingsResult =
 export type UpsertBudgetSettingsResult =
   | { success: true; settings: CompanyBudgetSettings; summary: BudgetSummary }
   | { success: false; error: string; code: BudgetActionErrorCode };
-
-async function getCurrentUserCompany(): Promise<{ userId: string; companyId: string; role: UserRole } | null> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return null;
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { id: true, companyId: true, role: true },
-  });
-
-  if (!user?.companyId) {
-    return null;
-  }
-
-  return {
-    userId: user.id,
-    companyId: user.companyId,
-    role: user.role,
-  };
-}
 
 function parseBudgetAmount(value: string | null): number | null {
   if (!value) {
@@ -84,7 +61,7 @@ function parseBudgetPolicy(value: string | null): BudgetExhaustionPolicy | null 
 
 export async function getCompanyBudgetState(): Promise<GetBudgetSettingsResult> {
   try {
-    const context = await getCurrentUserCompany();
+    const context = await getCurrentUserCompanyContext();
     if (!context) {
       return { success: false, error: "Not authenticated", code: "UNAUTHORIZED" };
     }
@@ -100,7 +77,7 @@ export async function getCompanyBudgetState(): Promise<GetBudgetSettingsResult> 
 
 export async function upsertCompanyBudget(formData: FormData): Promise<UpsertBudgetSettingsResult> {
   try {
-    const context = await getCurrentUserCompany();
+    const context = await getCurrentUserCompanyContext();
     if (!context) {
       return { success: false, error: "Not authenticated", code: "UNAUTHORIZED" };
     }

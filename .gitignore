@@ -46,3 +46,11 @@ dev.log
 *.pem
 /nul
 .vercel
+
+# local notes and private docs
+SYSTEM_DESIGN.MD
+TODO.md
+rebuild.md
+*.resolved
+docs/private/
+docs/lean-rebuild-walkthrough-2026-05-12.md
